@@ -1,0 +1,72 @@
+//Em nome do grupo Heron
+
+#include <AFMotor.h>
+
+AF_DCMotor motorE(1);
+AF_DCMotor motorD(2);
+
+// sentinela é quem vigia
+int sentinelaE = A11;  // porta do sensor esquerdo
+int sentinelaD = A12; // porta do sensor direito
+
+int acelerado = 55;   // velocidade segura
+int aceleradoVibrando  = 65; // velocidade maxima que ele pode chegar
+int aceleradoAcochambrador = 40; // velocidade minima que ele pode chegar
+int Kp = 15;       // ganho proporcional
+
+int ultimaDirecao = 0;     // última direção corrigida
+int memoriaContador = 0;  // quantas vezes essa memória serve
+int memoriaLimite = 3;   // quantas loops ele pode lembrar
+
+void setup() {
+  pinMode(sensorE, INPUT);
+  pinMode(sensorD, INPUT);
+}
+
+void loop() {
+  bool Esq = digitalRead(sentinelaE);  // armazenamento dos valores do sensor esquerdo
+  bool Dir = digitalRead(sentinelaD); // armazenamento dos valores do sensor direito
+
+  int ajuste = 0; // -1 = esquerda, 0 = centro, 1 = direita 
+
+  // Lógica de decisão precisa
+  if (Esq == HIGH && Dir == HIGH) {
+    // marche!
+    ajuste = 0;            // vai andar reto
+    ultimaDirecao = 0;    // não vai armazenar nada, bruh
+    memoriaContador = 0; // memória zerada
+  }
+  else if (Esq == LOW && Dir == HIGH) {
+    // esquerda volver!
+    ajuste = -1;                       // vai pra esquerda
+    ultimaDirecao = 1;                // armazena que a ultima direção foi esquerda
+    memoriaContador = memoriaLimite; // ativa o hipocampo ᗜˬᗜ
+  }
+  else if (Esq == HIGH && Dir == LOW) {
+    // direita volver!
+    ajuste = 1;                        // vai para direita
+    ultimaDirecao = 2;                // armazena que a ultima direção foi direita
+    memoriaContador = memoriaLimite; // ativa o hipocampo ᗜˬᗜ
+  }
+  else if (Esq == LOW && Dir == LOW) {
+    // lêndea
+    if (memoriaContador > 0) {
+      ajuste = (ultimaDirecao == 1) ? -1 : (ultimaDirecao == 2) ? 1 : 0;
+      memoriaContador--; // ele vai andar com base na ultima memoria de direção
+    } else {
+      ajuste = 0; // em direção ao infinito
+    }
+  }
+
+  // Controle proporcional
+  int velE = constrain(acelerado - Kp * ajuste, aceleradoAcochambrador, aceleradoVibrando);
+  int velD = constrain(acelerado + Kp * ajuste, aceleradoAcochambrador, aceleradoVibrando);
+
+  motorE.setSpeed(velE);
+  motorD.setSpeed(velD);
+
+  motorE.run(FORWARD);
+  motorD.run(FORWARD);
+
+  delay(5); 
+}
